@@ -18,7 +18,6 @@ jobs:
           if [ -n "$ZIP_FILE" ]; then
             echo "Extracting $ZIP_FILE..."
             unzip -o "$ZIP_FILE" -d extracted_tmp
-            # Flatten if the zip contained a single top-level directory
             if [ ! -f "extracted_tmp/settings.gradle.kts" ]; then
               SUBDIR=$(find extracted_tmp -maxdepth 2 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
               if [ -n "$SUBDIR" ]; then
@@ -28,8 +27,6 @@ jobs:
               cp -rf extracted_tmp/* .
             fi
             rm -rf extracted_tmp
-          else
-            echo "No ZIP file found in root; using existing repository files."
           fi
 
       - name: Set up JDK 21
@@ -40,10 +37,17 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
-      - name: Install NDK & CMake
+      - name: Install Android Platform, Build-Tools, NDK & CMake
         run: |
-          sdkmanager "ndk;27.2.12479018" "cmake;3.31.1"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.31.1"
 
       - name: Clone llama.cpp and whisper.cpp
         run: |
